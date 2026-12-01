@@ -15,6 +15,10 @@ if [ ! -f "$script_dir/secret" ]; then
   touch "$script_dir/secret"
 fi
 source $script_dir/secret
+
+
+# START LIST OF SERVICE IMAGES
+
 # Platform
 
 # https://hub.docker.com/_/traefik/tags?page=1&name=3.
@@ -148,6 +152,9 @@ export openwebui_image=ghcr.io/open-webui/open-webui:latest
 # https://github.com/ggml-org/llama.cpp/blob/master/docs/docker.md
 export llamacpp_image=ghcr.io/ggml-org/llama.cpp:server-vulkan
 
+# https://github.com/0xShug0/audio.cpp/blob/main/examples/docker/server/pocket-tts-cpu.yml
+export audiocpp_image=ghcr.io/0xshug0/audio.cpp:full-cpu
+
 # Windows
 
 # https://hub.docker.com/r/dockurr/windows/tags
@@ -161,6 +168,8 @@ export k3s_image=docker.io/rancher/k3s:v1.35.5-k3s1
 
 # sbx
 export sbx_image=docker.io/alainpham/aisandbox:latest
+
+# END LIST OF SERVICE IMAGES
 
 # Helper functions
 
@@ -205,6 +214,7 @@ function readiness_check {
 }
 
 function create_config_and_data_folder(){
+    local config_template="${script_dir}/templates/${1}/config"
     service_name=$1
     ownername=$2
     groupname=$3
@@ -212,21 +222,21 @@ function create_config_and_data_folder(){
     sudo mkdir -p ${DATA_ROOT_FOLDER}/${service_name}/config
     sudo mkdir -p ${DATA_ROOT_FOLDER}/${service_name}/data
 
-    if [ -d "templates/${service_name}/config" ]; then
+    if [ -d "$config_template" ]; then
 
-        sudo cp -r templates/${service_name}/config/* ${DATA_ROOT_FOLDER}/${service_name}/config
+        sudo cp -r "$config_template"/* ${DATA_ROOT_FOLDER}/${service_name}/config
 
         # create config files
-        if compgen -G "templates/${service_name}/config/*.tmpl" > /dev/null; then
+        if compgen -G "$config_template/*.tmpl" > /dev/null; then
             echo "Template files found for ${service_name}."
-            for tmpl_file in templates/${service_name}/config/*.tmpl; do
+            for tmpl_file in "$config_template"/*.tmpl; do
                 echo "Processing template file: ${tmpl_file}"
                 output_file=${DATA_ROOT_FOLDER}/${service_name}/config/$(basename "${tmpl_file}" .tmpl)
                 envsubst < "${tmpl_file}" | sudo tee "${output_file}" > /dev/null
                 echo "Created config file: ${output_file}"
             done
         else
-            echo "No template files found for ${service_name}."
+            echo "No .tmpl files found for ${service_name}."
         fi
 
     fi
@@ -324,6 +334,7 @@ function list_ports(){
 }
 
 function lab(){
+local fresh_container=false service_post_start_on_run=false
 
 if [ "$1" == "ps" ]; then
   check_updates
@@ -390,13 +401,13 @@ if [ "$command" == "rerun" ] || [ "$command" == "run" ] || [ "$command" == "up" 
     # start container
     if docker ps -a --format '{{.Names}}' | grep -q "^${service_name}$"; then
         echo "Container ${service_name} exists. Starting it..."
-        docker start ${service_name}
+        docker start ${service_name} || return $?
     else
 
       fresh_container=true
 
       create_config_and_data_folder ${service_name} ${exec_as_user} ${exec_as_group}
-      runsvc ${service_name} ${service_image}
+      runsvc ${service_name} ${service_image} || return $?
     fi
 
     ip=$(docker inspect -f '{{range.NetworkSettings.Networks}}{{.IPAddress}}{{end}}' ${service_name})
@@ -405,7 +416,7 @@ if [ "$command" == "rerun" ] || [ "$command" == "run" ] || [ "$command" == "up" 
       readiness_check ${service_name} "${ip}${service_check_path}" "$service_check_tcponly"
     fi
 
-    if [ "${fresh_container}" == "true" ]; then
+    if [ "${fresh_container}" == "true" ] || [ "${service_post_start_on_run}" == "true" ]; then
       post_start_tasks ${service_name}
     fi
 
