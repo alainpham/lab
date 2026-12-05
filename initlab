@@ -152,8 +152,8 @@ export openwebui_image=ghcr.io/open-webui/open-webui:latest
 # https://github.com/ggml-org/llama.cpp/blob/master/docs/docker.md
 export llamacpp_image=ghcr.io/ggml-org/llama.cpp:server-vulkan
 
-# https://github.com/0xShug0/audio.cpp/blob/main/examples/docker/server/pocket-tts-cpu.yml
-export audiocpp_image=ghcr.io/0xshug0/audio.cpp:full-cpu
+# https://github.com/0xShug0/audio.cpp/blob/main/docs/docker.md#vulkan-1
+export audiocpp_image=ghcr.io/0xshug0/audio.cpp:full-vulkan
 
 # Windows
 

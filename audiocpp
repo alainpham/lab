@@ -12,6 +12,22 @@ function runsvc(){
     local service_name=$1
     local service_image=$2
     local model_dir=/home/user/aimodels
+    local device gid
+    local -a gpu_args=(--device /dev/dri)
+    local -A device_groups=()
+
+    # Use the numeric group owners of the host DRM devices for the container user.
+    for device in /dev/dri/renderD* /dev/dri/card*; do
+        [[ -c "$device" ]] || continue
+        gid=$(stat -Lc '%g' -- "$device") || return 1
+        [[ -v "device_groups[$gid]" ]] && continue
+        device_groups[$gid]=1
+        gpu_args+=(--group-add "$gid")
+    done
+    if (( ${#device_groups[@]} == 0 )); then
+        printf 'AudioCpp Vulkan requires a GPU device under /dev/dri.\n' >&2
+        return 1
+    fi
 
     mkdir -p -- "${model_dir}/tts" "${model_dir}/stt" || return 1
 
@@ -21,6 +37,7 @@ function runsvc(){
         --restart unless-stopped \
         --stop-timeout 30 \
         --user "${exec_as_user}:${exec_as_group}" \
+        "${gpu_args[@]}" \
         --network "${DOCKER_NETWORK_NAME}" \
         --mount "type=bind,src=${DATA_ROOT_FOLDER}/${service_name}/config/audiocpp.json,dst=/app/server.json,readonly" \
         --mount "type=bind,src=${model_dir}/tts,dst=${model_dir}/tts,readonly" \
@@ -34,7 +51,7 @@ function runsvc(){
         -l "traefik.http.routers.${service_name}.rule=Host(\`${service_name}.${WILDCARD_DOMAIN}\`)" \
         -p "${EXPOSE_BINDADDRESS}:28012:8080" \
         "${service_image}" \
-        server --config /app/server.json --backend cpu --host 0.0.0.0
+        server --config /app/server.json --backend vulkan --host 0.0.0.0
 }
 
 function post_start_tasks() (
