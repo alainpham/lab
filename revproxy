@@ -31,8 +31,8 @@ function runsvc(){
         -l "traefik.http.routers.${service_name}.entrypoints=https" \
         -l "traefik.http.routers.${service_name}.tls=true" \
         -l "traefik.http.routers.${service_name}.rule=Host(\`${service_name}.${WILDCARD_DOMAIN}\`)" \
-        -p 81:81" \
-        -p 443:443" \
+        -p "81:81" \
+        -p "443:443" \
         ${service_image}
 
 }
