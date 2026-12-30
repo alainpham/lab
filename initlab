@@ -117,6 +117,8 @@ export grgr_image=ghcr.io/codersandbox/grgr:1.0.0
 
 export gagnotte_image=alainpham/collecte-anniversaire:latest
 
+export snowninja_image=docker.io/alainpham/snow-ninja:latest
+
 # https://github.com/codersandbox/poketooth/pkgs/container/poketooth
 export poketooth_image=ghcr.io/codersandbox/poketooth:latest
 

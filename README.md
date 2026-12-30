@@ -39,6 +39,7 @@ lab run mediadl
 lab run rentman
 lab run pkdex
 lab run jellyfin
+lab run snowninja
 lab run hass
 ```
 
