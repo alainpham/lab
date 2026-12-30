@@ -11,8 +11,8 @@ function runsvc(){
     service_name=$1
     service_image=$2
 
-    mkdir -p "${DATA_ROOT_FOLDER}/${service_name}/data/db"
-    mkdir -p "${DATA_ROOT_FOLDER}/${service_name}/data/tls"
+    sudo mkdir -p "${DATA_ROOT_FOLDER}/${service_name}/data/db"
+    sudo mkdir -p "${DATA_ROOT_FOLDER}/${service_name}/data/tls"
 
     docker run -d \
         --name "${service_name}" \
