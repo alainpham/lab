@@ -7,6 +7,7 @@ export DOCKER_NETWORK_SUBNET=18
 export DATA_ROOT_FOLDER=/home/${USER}/apps
 export WILDCARD_DOMAIN=houze.dns.army
 export K3S_WILDCARD_DOMAIN=kubes.dns.army
+export PUBLIC_WILDCARD_DOMAIN=wwebs.dns.army
 export EXPOSE_BINDADDRESS=127.0.0.1
 export EMAIL=admin@houze.dns.army
 export CERTBOT_IMAGE=certbot-custom:latest
@@ -484,16 +485,17 @@ function gencertionosone(){
     return 1
   fi
 
+  if ! docker image inspect "${CERTBOT_IMAGE}" &>/dev/null; then
+    docker build --network "${CERTBOT_NETWORK:-default}" -t "${CERTBOT_IMAGE}" "${script_dir}/certbot" || return $?
+  fi
+
   sudo rm -rf /home/${USER}/apps/tls
 
   mkdir -p /home/${USER}/apps/tls/cfg /home/${USER}/apps/tls/logs
 
-  if ! docker image inspect ${CERTBOT_IMAGE} &>/dev/null; then
-    docker build -t ${CERTBOT_IMAGE} ${script_dir}/certbot
-  fi
-
   for domain in "$@"; do
     docker run --rm --name certbot \
+      --network "${CERTBOT_NETWORK:-default}" \
       -e IONOS_API_KEY \
       -e IONOS_API_PREFIX \
       -e IONOS_API_SECRET \
@@ -523,16 +525,17 @@ function gencertionosall(){
     return 1
   fi
 
+  if ! docker image inspect "${CERTBOT_IMAGE}" &>/dev/null; then
+    docker build --network "${CERTBOT_NETWORK:-default}" -t "${CERTBOT_IMAGE}" "${script_dir}/certbot" || return $?
+  fi
+
   sudo rm -rf /home/${USER}/apps/tls
 
   mkdir -p /home/${USER}/apps/tls/cfg /home/${USER}/apps/tls/logs
 
-  if ! docker image inspect ${CERTBOT_IMAGE} &>/dev/null; then
-    docker build -t ${CERTBOT_IMAGE} ${script_dir}/certbot
-  fi
-
   for domain in ${WILDCARD_DOMAIN} ${K3S_WILDCARD_DOMAIN} ${PUBLIC_WILDCARD_DOMAIN}; do
     docker run --rm --name certbot \
+      --network "${CERTBOT_NETWORK:-default}" \
       -e IONOS_API_KEY \
       -e IONOS_API_PREFIX \
       -e IONOS_API_SECRET \
